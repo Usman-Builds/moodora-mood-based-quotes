@@ -74,6 +74,9 @@ yarn-error.log
 # Local test APKs
 /test_apk/
 
+# Play Store upload bundles
+/release_apk/
+
 # Local environment files
 .env
 .env.*

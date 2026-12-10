@@ -113,6 +113,8 @@ export function SplashScreen({ navigation }: SplashScreenProps) {
           color={theme.colors.splashLilac}
           align="center"
           style={styles.tagline}
+          numberOfLines={1}
+          adjustsFontSizeToFit
         >
           HEADSPACE IN QUOTES
         </AppText>

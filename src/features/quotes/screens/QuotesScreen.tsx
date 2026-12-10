@@ -3,6 +3,7 @@ import {
   Animated,
   AppState,
   Pressable,
+  ScrollView,
   StatusBar,
   StyleSheet,
   View,
@@ -28,12 +29,16 @@ function shuffle<T>(arr: readonly T[]): T[] {
   return copy;
 }
 
+// Screens shorter than this get tighter spacing and smaller quote type.
+const COMPACT_HEIGHT = 700;
+
 // If an interstitial is requested but never opens, continue anyway after this long.
 const AD_OPEN_TIMEOUT_MS = 4000;
 
 export function QuotesScreen({ route, navigation }: QuotesScreenProps) {
   const moodId = route.params?.moodId;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const compact = height < COMPACT_HEIGHT;
   const mood = useMemo(() => moods.find((m) => m.id === moodId), [moodId]);
 
   const shuffled = useMemo(
@@ -164,28 +169,41 @@ export function QuotesScreen({ route, navigation }: QuotesScreenProps) {
     <Screen testID="quotes-screen" decorative={false}>
       <StatusBar barStyle="light-content" />
       <View style={[styles.background, { backgroundColor: theme.colors.background }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, compact && styles.headerCompact]}>
           <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
             <AppText variant="label" color={theme.colors.inkMuted}>
               BACK
             </AppText>
           </Pressable>
-          <View style={styles.headerRow}>
+          <View style={[styles.headerRow, compact && styles.headerRowCompact]}>
             <View style={[styles.dot, { backgroundColor: accent }]} />
-            <AppText variant="title" style={styles.headerTitle}>
+            <AppText
+              variant="title"
+              style={[styles.headerTitle, compact && styles.headerTitleCompact]}
+              numberOfLines={1}
+              adjustsFontSizeToFit>
               {mood ? mood.label : 'Quotes'}
             </AppText>
           </View>
-          <AppText variant="label" color={accent} style={styles.moodTag}>
+          <AppText
+            variant="label"
+            color={accent}
+            style={styles.moodTag}
+            numberOfLines={1}
+            adjustsFontSizeToFit>
             {mood ? mood.description.toUpperCase() : 'HEADSPACE'}
           </AppText>
         </View>
 
-        <View style={styles.cardContainer}>
+        <ScrollView
+          style={styles.cardScroll}
+          contentContainerStyle={styles.cardContainer}
+          showsVerticalScrollIndicator={false}>
           {current ? (
             <Animated.View
               style={[
                 styles.quoteCard,
+                compact && styles.quoteCardCompact,
                 {
                   width: width - theme.spacing.lg * 2,
                   opacity: fadeAnim,
@@ -195,13 +213,20 @@ export function QuotesScreen({ route, navigation }: QuotesScreenProps) {
                 },
               ]}>
               <View style={[styles.quoteAccent, { backgroundColor: accent }]} />
-              <AppText variant="title" style={styles.quoteMark}>
+              <AppText
+                variant="title"
+                style={[styles.quoteMark, compact && styles.quoteMarkCompact]}>
                 "
               </AppText>
-              <AppText variant="title" style={styles.quoteText}>
+              <AppText
+                variant="title"
+                style={[styles.quoteText, compact && styles.quoteTextCompact]}>
                 {current.text}
               </AppText>
-              <AppText variant="body" color={theme.colors.inkMuted} style={styles.author}>
+              <AppText
+                variant="body"
+                color={theme.colors.inkMuted}
+                style={[styles.author, compact && styles.authorCompact]}>
                 {current.author}
               </AppText>
             </Animated.View>
@@ -216,16 +241,20 @@ export function QuotesScreen({ route, navigation }: QuotesScreenProps) {
               </AppText>
             </View>
           )}
-        </View>
+        </ScrollView>
 
-        <View style={styles.actions}>
+        <View style={[styles.actions, compact && styles.actionsCompact]}>
         <Pressable
           onPress={goNext}
           style={[styles.nextButton, { backgroundColor: accent, shadowColor: accent }]}
           disabled={shuffled.length === 0}
           accessibilityRole="button"
           accessibilityLabel="Next quote">
-          <AppText variant="label" color={theme.colors.white}>
+          <AppText
+            variant="label"
+            color={theme.colors.white}
+            numberOfLines={1}
+            adjustsFontSizeToFit>
             NEXT IN THIS HEADSPACE
           </AppText>
         </Pressable>
@@ -248,11 +277,19 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.lg,
     paddingBottom: theme.spacing.md,
   },
+  headerCompact: {
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.xs,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: theme.spacing.sm,
     marginBottom: theme.spacing.xs,
+  },
+  headerRowCompact: {
+    marginTop: theme.spacing.xxs,
+    marginBottom: 0,
   },
   dot: {
     width: 10,
@@ -263,16 +300,24 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
   },
+  headerTitleCompact: {
+    fontSize: 26,
+    lineHeight: 32,
+  },
   moodTag: {
     marginTop: theme.spacing.xs,
     letterSpacing: 4,
     fontSize: 10,
   },
-  cardContainer: {
+  cardScroll: {
     flex: 1,
+  },
+  cardContainer: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
   },
   quoteCard: {
     backgroundColor: theme.colors.surface,
@@ -284,6 +329,9 @@ const styles = StyleSheet.create({
     shadowRadius: 36,
     elevation: 12,
     overflow: 'hidden',
+  },
+  quoteCardCompact: {
+    padding: theme.spacing.lg,
   },
   quoteAccent: {
     position: 'absolute',
@@ -297,18 +345,34 @@ const styles = StyleSheet.create({
     lineHeight: 48,
     marginBottom: theme.spacing.sm,
   },
+  quoteMarkCompact: {
+    fontSize: 36,
+    lineHeight: 36,
+    marginBottom: 0,
+  },
   quoteText: {
     lineHeight: 32,
     fontSize: 22,
+  },
+  quoteTextCompact: {
+    lineHeight: 27,
+    fontSize: 19,
   },
   author: {
     marginTop: theme.spacing.lg,
     textAlign: 'right',
   },
+  authorCompact: {
+    marginTop: theme.spacing.sm,
+  },
   actions: {
     alignItems: 'center',
     paddingHorizontal: theme.spacing.lg,
     paddingBottom: theme.spacing.md,
+  },
+  actionsCompact: {
+    paddingTop: theme.spacing.xs,
+    paddingBottom: theme.spacing.xs,
   },
   nextButton: {
     paddingVertical: theme.spacing.md,

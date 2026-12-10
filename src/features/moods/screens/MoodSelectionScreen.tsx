@@ -1,5 +1,12 @@
 import React from 'react';
-import { Dimensions, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import type { RootStackParamList } from '../../../app/navigation/types';
@@ -11,8 +18,8 @@ import type { Mood } from '../types/mood';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'MoodSelection'>;
 
-const { width } = Dimensions.get('window');
-const cardWidth = (width - theme.spacing.lg * 2 - theme.spacing.md) / 2;
+// Below this card width the icon and title no longer fit side by side, so they stack.
+const STACKED_CARD_BREAKPOINT = 170;
 
 const moodIcons: Record<string, string> = {
   happy: '●',
@@ -27,6 +34,9 @@ const moodIcons: Record<string, string> = {
 
 export function MoodSelectionScreen() {
   const navigation = useNavigation<Nav>();
+  const { width, fontScale } = useWindowDimensions();
+  const cardWidth = (width - theme.spacing.lg * 2 - theme.spacing.md) / 2;
+  const stacked = cardWidth / fontScale < STACKED_CARD_BREAKPOINT;
 
   const renderCard = (item: Mood) => (
     <Pressable
@@ -43,23 +53,38 @@ export function MoodSelectionScreen() {
       accessibilityRole="button"
       accessibilityLabel={`${item.label}, ${item.description}`}>
       <View style={[styles.accentBar, { backgroundColor: item.accent }]} />
-      <View style={styles.cardContent}>
-        <View style={styles.headerRow}>
-          <View style={[styles.iconWrap, { backgroundColor: item.accent }]}>
+      <View style={[styles.cardContent, stacked && styles.cardContentStacked]}>
+        <View style={stacked ? null : styles.headerRow}>
+          <View
+            style={[
+              styles.iconWrap,
+              stacked && styles.iconWrapStacked,
+              { backgroundColor: item.accent },
+            ]}>
             <AppText variant="label" color={theme.colors.white}>
               {moodIcons[item.id] || item.monogram}
             </AppText>
           </View>
-          <View style={styles.titleBlock}>
-            <AppText variant="title" style={styles.cardTitle}>
+          <View style={stacked ? null : styles.titleBlock}>
+            <AppText
+              variant="title"
+              style={styles.cardTitle}
+              numberOfLines={1}
+              adjustsFontSizeToFit>
               {item.label}
             </AppText>
-            <AppText variant="label" color={item.accent} style={styles.tag}>
+            <AppText variant="label" color={item.accent} style={styles.tag} numberOfLines={1}>
               VIBE
             </AppText>
           </View>
         </View>
-        <AppText variant="body" color={theme.colors.inkMuted} style={styles.desc}>
+        <AppText
+          variant="body"
+          color={theme.colors.inkMuted}
+          style={styles.desc}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}>
           {item.description}
         </AppText>
       </View>
@@ -73,7 +98,11 @@ export function MoodSelectionScreen() {
         <AppText variant="label" color={theme.colors.inkSubtle} style={styles.eyebrow}>
           NOESIS
         </AppText>
-        <AppText variant="title" style={styles.headerTitle}>
+        <AppText
+          variant="title"
+          style={styles.headerTitle}
+          numberOfLines={1}
+          adjustsFontSizeToFit>
           Choose your headspace
         </AppText>
         <AppText variant="body" color={theme.colors.inkMuted}>
@@ -83,7 +112,7 @@ export function MoodSelectionScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.grid}>
           {moods.map((m) => (
-            <View key={m.id} style={styles.cardWrapper}>
+            <View key={m.id} style={[styles.cardWrapper, { width: cardWidth }]}>
               {renderCard(m)}
             </View>
           ))}
@@ -117,7 +146,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cardWrapper: {
-    width: cardWidth,
     marginBottom: theme.spacing.md,
   },
   card: {
@@ -128,7 +156,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 28,
     elevation: 8,
-    height: 158,
+    minHeight: 158,
   },
   accentBar: {
     height: 3,
@@ -138,6 +166,9 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
     flex: 1,
     justifyContent: 'space-between',
+  },
+  cardContentStacked: {
+    padding: theme.spacing.sm,
   },
   headerRow: {
     flexDirection: 'row',
@@ -155,6 +186,10 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 6,
   },
+  iconWrapStacked: {
+    marginRight: 0,
+    marginBottom: theme.spacing.xs,
+  },
   titleBlock: {
     flex: 1,
   },
@@ -169,5 +204,6 @@ const styles = StyleSheet.create({
   desc: {
     fontSize: 13,
     lineHeight: 19,
+    marginTop: theme.spacing.xs,
   },
 });

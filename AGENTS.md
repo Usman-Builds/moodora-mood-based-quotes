@@ -44,6 +44,7 @@
 - Jest: `jest.config.js` has `transformIgnorePatterns` for RN/Nav; tests use `@react-native/jest-preset`.
 - `MainActivity.onCreate` must set `RNScreensFragmentFactory` before `super.onCreate`; removing it brings back the crash on return after process death.
 - Crash safety: root `ErrorBoundary` + `globalErrorHandler` (release only) show a recovery screen instead of crashing; wrap optional UI (ads) in `ErrorBoundary fallback={null}`.
+- Release builds use R8. Test a release build after adding native libraries; reflection-loaded classes need keep rules in `android/app/proguard-rules.pro`.
 - StatusBar: use `barStyle` only (no backgroundColor mixing issues in places). 
 - No emojis; prefer filled icons consistent with dark brand.
 

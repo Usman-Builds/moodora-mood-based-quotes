@@ -8,3 +8,8 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+
+# WorkManager (pulled in by the AdMob SDK) creates its Room database by reflection. R8 full mode
+# strips the no-argument constructor without this rule, and the app crashes at launch.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
